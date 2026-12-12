@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="마라톤 알리미">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="apple-touch-icon" sizes="180x180" href="logo.png">
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<title>마라톤 정체 알리미</title>
+<style>
+  :root {
+    --bg: #f6f9fc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --ink: #0f172a;
+    --ink-2: #334155;
+    --ink-3: #64748b;
+    --border: #e2e8f0;
+    --hero-bg: linear-gradient(135deg, #ffffff 0%, #eef6ff 100%);
+    --hero-border: #bfdbfe;
+    --red: #ef4444;
+    --red-bg: #fef2f2;
+    --red-ink: #b91c1c;
+    --amber: #f59e0b;
+    --amber-bg: #fffbeb;
+    --amber-ink: #b45309;
+    --green: #22c55e;
+    --green-bg: #f0fdf4;
+    --green-ink: #15803d;
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--ink);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.4;
+  }
+
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 14px 14px calc(32px + env(safe-area-inset-bottom));
+  }
+
+  /* Top Bright Traffic Signboard */
+  .hero {
+    background: var(--hero-bg);
+    color: var(--ink);
+    border-radius: 16px;
+    padding: 16px 16px 14px;
+    box-shadow: var(--shadow);
+    border: 1.5px solid var(--hero-border);
+    border-top: 4px solid #ef4444;
+  }
+  .hero-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hero h1 {
+    margin: 0;
+    font-family: Pretendard, sans-serif;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.2;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #0f172a;
+  }
+  .hero-date {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11.5px;
+    color: var(--ink-3);
+    background: #ffffff;
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .hero-purpose {
+    margin: 8px 0 3px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #1e293b;
+    line-height: 1.45;
+  }
+  .hero-sub {
+    margin: 0 0 12px;
+    font-size: 12px;
+    color: var(--ink-3);
+  }
+
+  /* Quick Traffic-Light Matrix */
+  .signal-board {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+  @media (min-width: 640px) {
+    .signal-board { grid-template-columns: repeat(6, 1fr); }
+  }
+  .sig-tile {
+    background: #ffffff;
+    border: 1px solid #dbeafe;
+    border-radius: 10px;
+    padding: 8px 6px;
+    text-align: center;
+    cursor: pointer;
+    color: var(--ink);
+    font-family: inherit;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    transition: transform 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  }
+  .sig-tile.active {
+    background: #fffbeb;
+    border-color: #f59e0b;
+  }
+  .sig-dot-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0;
+  }
+  .dot.high { background: #ef4444; box-shadow: 0 0 6px rgba(239, 68, 68, 0.45); }
+  .dot.mid { background: #f59e0b; box-shadow: 0 0 6px rgba(245, 158, 11, 0.45); }
+  .dot.low { background: #22c55e; }
+  .sig-time {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 10.5px;
+    color: var(--ink-3);
+    margin-top: 3px;
+  }
+
+  /* Compact Alert Bar */
+  .alert-strip {
+    margin-top: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    box-shadow: var(--shadow);
+  }
+  .alert-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .alert-toggle-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    white-space: nowrap;
+  }
+  .alert-status {
+    font-size: 12px;
+    color: var(--ink-2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .alert-cta {
+    background: var(--amber);
+    color: #111827;
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 7px 11px;
+    border-radius: 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .watch-drawer {
+    display: none;
+    margin-top: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .watch-drawer.open { display: block; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .chip.active {
+    background: var(--amber-bg);
+    color: var(--amber-ink);
+    border-color: var(--amber);
+  }
+
+  /* Filter Pills */
+  .filters {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow-x: auto;
+    padding: 12px 2px 4px;
+    scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .ftab {
+    flex: 0 0 auto;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .ftab.active {
+    background: var(--ink);
+    color: var(--bg);
+    border-color: var(--ink);
+  }
+  .ftab-weekend { margin-left: auto; }
+  .ftab-weekend.active {
+    background: var(--red);
+    color: #fff;
+    border-color: var(--red);
+  }
+
+  /* Map Drawer */
+  .map-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    margin-top: 10px;
+    box-shadow: var(--shadow);
+    display: none;
+  }
+  .map-card.open { display: block; }
+  .map-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .map-head h3 { margin: 0; font-size: 14.5px; }
+  .map-head p { margin: 2px 0 0; font-size: 12px; color: var(--ink-3); }
+  .close-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .map-frame {
+    width: 100%; height: 220px; border: 0; border-radius: 10px; background: var(--surface-2);
+  }
+  .map-links {
+    margin-top: 8px; display: flex; justify-content: space-between; align-items: center; font-size: 12px;
+  }
+  .map-links a { color: var(--amber-ink); font-weight: 700; text-decoration: none; }
+
+  /* Visual Event Cards */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  @media (min-width: 700px) {
+    .grid { grid-template-columns: 1fr 1fr; }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px 12px 17px;
+    box-shadow: var(--shadow);
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  /* Left Traffic-Light Strip */
+  .card::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 5px;
+    background: var(--green);
+  }
+  .card.lvl-high::before { background: var(--red); }
+  .card.lvl-mid::before { background: var(--amber); }
+  .card.lvl-low::before { background: var(--green); }
+  .card.acked { opacity: 0.52; }
+
+  .c-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .c-when {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-2);
+  }
+  .dday {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--surface-2);
+    color: var(--ink);
+  }
+  .lvl-pill {
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+  }
+  .lvl-pill.high { background: var(--red-bg); color: var(--red-ink); }
+  .lvl-pill.mid { background: var(--amber-bg); color: var(--amber-ink); }
+  .lvl-pill.low { background: var(--green-bg); color: var(--green-ink); }
+
+  .c-title-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .c-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .c-region {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+
+  /* Visual Time Bar (06:00 ~ 16:00) */
+  .timeline-wrap {
+    background: var(--surface-2);
+    border-radius: 10px;
+    padding: 9px 10px;
+  }
+  .tl-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .tl-time {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .tl-label {
+    font-size: 11.5px;
+    color: var(--ink-3);
+    font-weight: 600;
+  }
+  .tl-track {
+    position: relative;
+    height: 8px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .tl-fill {
+    position: absolute;
+    top: 0; bottom: 0;
+    border-radius: 999px;
+  }
+  .tl-fill.high { background: var(--red); }
+  .tl-fill.mid { background: var(--amber); }
+  .tl-fill.low { background: var(--green); }
+  .tl-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 9.5px;
+    color: var(--ink-3);
+    margin-top: 3px;
+  }
+
+  /* Blocked Roads Chips */
+  .roads-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+  }
+  .road-pill {
+    font-size: 12px;
+    font-weight: 700;
+    background: var(--surface-2);
+    color: var(--ink);
+    padding: 4px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+  }
+  .detour-line {
+    font-size: 12px;
+    color: var(--ink-2);
+    margin: 0;
+  }
+
+  .c-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 2px;
+  }
+  .btn-sm {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 9px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .btn-sm.map-btn {
+    background: var(--surface-2);
+  }
+  .btn-sm.checked {
+    background: var(--green-bg);
+    color: var(--green-ink);
+    border-color: rgba(34, 197, 94, 0.4);
+  }
+
+  details.cancelled {
+    margin-top: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 11px 13px;
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  details.cancelled summary { font-weight: 700; cursor: pointer; color: var(--ink); }
+  details.cancelled ul { margin: 7px 0 0; padding-left: 18px; }
+  details.cancelled li { margin-bottom: 3px; }
+
+  .site-footer {
+    margin-top: 18px;
+    padding: 14px 12px 6px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--ink-3);
+    line-height: 1.55;
+  }
+  .site-footer strong { color: var(--ink-2); font-weight: 700; }
+  .site-footer p { margin: 3px 0; }
+  .tg-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 999;
+  }
+  .tg-backdrop.open { display: flex; }
+  .tg-modal {
+    width: 100%;
+    max-width: 360px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px 18px 16px;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.18);
+  }
+  .tg-modal h3 { margin: 0 0 6px; font-size: 16.5px; color: var(--ink); }
+  .tg-modal p { margin: 0 0 12px; font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+  .tg-url-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 9px 11px;
+    margin-bottom: 14px;
+  }
+  .tg-url-box code {
+    font-size: 12px;
+    color: var(--ink);
+    word-break: break-all;
+  }
+  .tg-copy-btn {
+    flex: 0 0 auto;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tg-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .tg-btn-close {
+    flex: 1;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    border-radius: 11px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tg-btn-go {
+    flex: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--ink);
+    color: #fff;
+    text-decoration: none;
+    border-radius: 11px;
+    padding: 10px 12px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-top">
+      <h1><img src="logo.png" alt="로고" style="width:36px;height:36px;border-radius:9px;object-fit:cover;box-shadow:0 2px 6px rgba(15,23,42,0.14);"> 마라톤 정체 알리미</h1>
+      <span class="hero-date">2026.12.11 기준</span>
+    </div>
+    <p class="hero-purpose">주말마다 겪는 도로 통제 불편함, 우리가 함께 덜어 보자는 마음으로 만들었습니다.</p>
+    <p class="hero-sub">이번 주말(12.12~13) 권역별 혼잡 신호등 · 아래에 1월 대회까지 모두 담았어요</p>
+    <div class="signal-board" id="signal-board"></div>
+  </header>
+
+  <div class="alert-strip">
+    <div class="alert-left">
+      <button class="alert-toggle-btn" id="watch-toggle">🔔 관심 지역</button>
+      <span class="alert-status" id="alert-summary">선택 없음</span>
+    </div>
+    <button class="alert-cta" id="tg-modal-open" type="button" style="border:0;cursor:pointer;font-family:inherit;">📲 금요일 알림 받기</button>
+  </div>
+  <div class="watch-drawer" id="watch-drawer">
+    <div class="chips" id="watch-chips"></div>
+  </div>
+
+  <nav class="filters" aria-label="필터">
+    <button class="ftab active" data-filter="all">전체</button>
+    <button class="ftab" data-filter="seoul">서울</button>
+    <button class="ftab" data-filter="metro">경기·인천</button>
+    <button class="ftab" data-filter="other">지방</button>
+    <button class="ftab ftab-weekend" id="weekend-only">이번 주말만</button>
+  </nav>
+
+  <section class="map-card" id="map-card" aria-live="polite">
+    <div class="map-head">
+      <div>
+        <h3 id="map-title">집결지 위치</h3>
+        <p id="map-addr"></p>
+      </div>
+      <button class="close-btn" id="map-close">닫기</button>
+    </div>
+    <iframe id="map-frame" class="map-frame" title="대회 집결지 지도"></iframe>
+    <div class="map-links">
+      <span style="color:var(--ink-3);">집결지 주변 도로가 가장 먼저 막혀요</span>
+      <a id="map-ext" href="#" target="_blank" rel="noopener">카카오맵 열기 →</a>
+    </div>
+  </section>
+
+  <main class="grid" id="event-grid"></main>
+
+  <details class="cancelled">
+    <summary>✅ 취소돼서 안 막히는 12월 대회 (7건)</summary>
+    <ul>
+      <li>12.12(토) 서울 월드컵공원 — 2026 소년소녀 가장 돕기 기부런</li>
+      <li>12.12(토) 서울 신정교 — 제3회 긍정의 힘 마라톤</li>
+      <li>12.12(토) 인천 영종 — 2026 ONE MORE RUN</li>
+      <li>12.12(토) 경기 화성 — 2026 화성레이스</li>
+      <li>12.19(토) 서울 상암 — 제2회 청춘 릴레이 마라톤</li>
+      <li>12.20(일) 서울 상암 — 2026 슬로우런마라톤</li>
+      <li>12.26(토) 서울 상암 — 2026 코리아시즌 레이스</li>
+    </ul>
+  </details>
+
+  <footer class="site-footer">
+    <p><strong>출처 및 안내</strong> · 각 대회 공식 공지 및 국내 마라톤 일정 포털 기준</p>
+    <p>실제 도로 통제 시간과 구간은 경찰청·지자체 현장 상황에 따라 달라질 수 있으며, 본 정보의 무단 복제·배포·상업적 재전송을 금합니다.</p>
+    <p>제작·운영: <strong>주식회사 씨앤씨시스템</strong> · 문의: cncmhkim@gmail.com</p>
+    <p>Copyright © 2026 주식회사 씨앤씨시스템. All Rights Reserved.</p>
+  </footer>
+</div>
+
+<div class="tg-backdrop" id="tg-backdrop" role="dialog" aria-modal="true" aria-labelledby="tg-modal-title">
+  <div class="tg-modal">
+    <h3 id="tg-modal-title">🔔 매주 금요일 도로통제 알림</h3>
+    <p>매주 금요일 오후 3시, 이번 주말 마라톤 통제 요약을 올려드려요.<br>• <b>푸시 알림</b>: 텔레그램 가입 후 채널 <b>‘구독’</b> 필요<br>• <b>웹 보기</b>: 앱 없이 브라우저에서 바로 열람 가능</p>
+    <div class="tg-url-box">
+      <code style="user-select:all;-webkit-user-select:all;">https://t.me/s/cncsystems_marathon</code>
+    </div>
+    <div class="tg-actions">
+      <button class="tg-btn-close" id="tg-modal-close" type="button">닫기</button>
+      <a class="tg-btn-go" href="https://t.me/s/cncsystems_marathon" target="_blank" rel="noopener">채널 열기 →</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const SIGNALS = [
+  { key: "gyeonggi_seongnam", name: "성남·분당", level: "high", time: "토 07:30~" },
+  { key: "gyeonggi_hanam", name: "하남·미사", level: "mid", time: "토 08:30~" },
+  { key: "seoul_mapo", name: "서울 상암", level: "high", time: "일 07:00~" },
+  { key: "seoul_yangcheon", name: "신정·양천", level: "mid", time: "일 08:00~" },
+  { key: "incheon_seo", name: "인천 서구", level: "high", time: "일 08:00~" },
+  { key: "seoul_gangdong", name: "강동 일자", level: "low", time: "일 08:30~" }
+];
+
+const WATCH_REGIONS = [
+  { id: "seoul_mapo", label: "서울 마포·상암" },
+  { id: "seoul_yangcheon", label: "서울 양천·신정교" },
+  { id: "seoul_gangdong", label: "서울 강동" },
+  { id: "gyeonggi_seongnam", label: "경기 성남·분당" },
+  { id: "gyeonggi_hanam", label: "경기 하남·미사" },
+  { id: "incheon_seo", label: "인천 서구·아시아드" },
+  { id: "other_all", label: "지방(부산·진주·평창·아산)" }
+];
+
+const EVENTS = [
+  {
+    id: "seongnam_heritage_1212",
+    name: "2026 성남 헤리티지 런",
+    date: "2026-12-12",
+    dateLabel: "12.12 (토)",
+    weekend: true,
+    areaGroup: "metro",
+    watchKey: "gyeonggi_seongnam",
+    regionTag: "성남·분당",
+    level: "high",
+    levelText: "도로 혼잡",
+    venue: "탄천종합운동장",
+    startHour: 7.5, endHour: 11.5,
+    congestionTime: "07:30 – 11:30",
+    roads: ["탄천로", "야탑로", "운동장 사거리"],
+    detour: "성남대로·분당수서고속화도로 우회",
+    lat: 37.410185, lng: 127.121331,
+    mapUrl: "http://place.map.kakao.com/7949451"
+  },
+  {
+    id: "hanam_trail_1212",
+    name: "연합뉴스 하남 국제 트레일런",
+    date: "2026-12-12",
+    dateLabel: "12.12 (토)~13 (일)",
+    weekend: true,
+    areaGroup: "metro",
+    watchKey: "gyeonggi_hanam",
+    regionTag: "하남·미사",
+    level: "mid",
+    levelText: "진입로 주의",
+    venue: "미사경정공원",
+    startHour: 8.5, endHour: 13.5,
+    congestionTime: "08:30 – 13:30",
+    roads: ["미사대로", "경정공원 정문", "팔당대교 방면"],
+    detour: "강일IC~선동IC 정체 시 조정대로 우회",
+    lat: 37.559316, lng: 127.207023,
+    mapUrl: "http://place.map.kakao.com/26369650"
+  },
+  {
+    id: "pyeongchang_snow_1212",
+    name: "2026 평창 스노우런",
+    date: "2026-12-12",
+    dateLabel: "12.12 (토)",
+    weekend: true,
+    areaGroup: "other",
+    watchKey: "other_all",
+    regionTag: "강원 평창",
+    level: "low",
+    levelText: "리조트 진입",
+    venue: "알펜시아 스키점프센터",
+    startHour: 11.0, endHour: 15.0,
+    congestionTime: "11:00 – 15:00",
+    roads: ["솔봉로", "올림픽로 주차장 진입부"],
+    detour: "시내 도로 통제 없음",
+    lat: 37.663395, lng: 128.682381,
+    mapUrl: "http://place.map.kakao.com/17573656"
+  },
+  {
+    id: "bamseom_1213",
+    name: "제5회 밤섬 마라톤",
+    date: "2026-12-13",
+    dateLabel: "12.13 (일)",
+    weekend: true,
+    areaGroup: "seoul",
+    watchKey: "seoul_mapo",
+    regionTag: "서울 상암",
+    level: "high",
+    levelText: "도로 혼잡",
+    venue: "상암월드컵공원 평화광장",
+    startHour: 7.0, endHour: 11.5,
+    congestionTime: "07:00 – 11:30",
+    roads: ["증산로", "월드컵로", "강변북로 상암IC"],
+    detour: "가양대교·내부순환로 이용 권장",
+    lat: 37.565056, lng: 126.896211,
+    mapUrl: "http://place.map.kakao.com/17360653"
+  },
+  {
+    id: "winter_race_1213",
+    name: "겨울왕국 레이스 (1,500명)",
+    date: "2026-12-13",
+    dateLabel: "12.13 (일)",
+    weekend: true,
+    areaGroup: "seoul",
+    watchKey: "seoul_yangcheon",
+    regionTag: "서울 양천·신정",
+    level: "mid",
+    levelText: "교량 주의",
+    venue: "안양천 신정교 하부",
+    startHour: 8.0, endHour: 11.5,
+    congestionTime: "08:00 – 11:30",
+    roads: ["신정교 일대", "서부간선 진출입로"],
+    detour: "안양천변 위주이나 신정교 주변 서행",
+    lat: 37.517433, lng: 126.878061,
+    mapUrl: "http://place.map.kakao.com/1739342931"
+  },
+  {
+    id: "iljasan_trail_1213",
+    name: "제2회 일자산 트레일러닝",
+    date: "2026-12-13",
+    dateLabel: "12.13 (일)",
+    weekend: true,
+    areaGroup: "seoul",
+    watchKey: "seoul_gangdong",
+    regionTag: "서울 강동",
+    level: "low",
+    levelText: "주차장 혼잡",
+    venue: "강동구 일자산 (보훈병원 앞)",
+    startHour: 8.5, endHour: 12.0,
+    congestionTime: "08:30 – 12:00",
+    roads: ["동남로", "보훈병원 앞 진입구"],
+    detour: "산악 트레일 위주, 간선도로 무관",
+    lat: 37.529442, lng: 127.150260,
+    mapUrl: "http://place.map.kakao.com/10746665"
+  },
+  {
+    id: "incheon_season_1213",
+    name: "2026 시즌마감마라톤대회",
+    date: "2026-12-13",
+    dateLabel: "12.13 (일)",
+    weekend: true,
+    areaGroup: "metro",
+    watchKey: "incheon_seo",
+    regionTag: "인천 서구",
+    level: "high",
+    levelText: "도로 혼잡",
+    venue: "인천아시아드주경기장",
+    startHour: 8.0, endHour: 12.5,
+    congestionTime: "08:00 – 12:30",
+    roads: ["봉수대로", "서곶로", "아시아드 사거리"],
+    detour: "청라 방면은 심곡로·중봉대로 우회",
+    lat: 37.547615, lng: 126.666661,
+    mapUrl: "http://place.map.kakao.com/25652620"
+  },
+  {
+    id: "jinju_marathon_1213",
+    name: "제36회 진주마라톤 (풀코스)",
+    date: "2026-12-13",
+    dateLabel: "12.13 (일)",
+    weekend: true,
+    areaGroup: "other",
+    watchKey: "other_all",
+    regionTag: "경남 진주",
+    level: "high",
+    levelText: "구간 통제",
+    venue: "진주노을공원 (남강댐)",
+    startHour: 8.5, endHour: 15.0,
+    congestionTime: "09:00 – 14:30",
+    roads: ["진주대로(오미삼거리)", "대평로·청동기문화박물관", "진수대교~내동배양마을"],
+    detour: "09:00~14:30 양방향 차량 통제 · 진주시내·외곽 우회",
+    lat: 35.160763, lng: 128.031235,
+    mapUrl: "http://place.map.kakao.com/14656996"
+  },
+  {
+    id: "gijang_1213",
+    name: "기장군육상연맹 마라톤",
+    date: "2026-12-13",
+    dateLabel: "12.13 (일)",
+    weekend: true,
+    areaGroup: "other",
+    watchKey: "other_all",
+    regionTag: "부산 기장",
+    level: "mid",
+    levelText: "해안로 통제",
+    venue: "기장 대변항 멸치광장",
+    startHour: 7.5, endHour: 10.5,
+    congestionTime: "07:30 – 10:30",
+    roads: ["기장해안로", "대변항 일대"],
+    detour: "마을버스 기장6번 08:00~09:00 우회·단축 운행 · 기장대로 이용",
+    lat: 35.2286, lng: 129.2281,
+    mapUrl: "https://map.kakao.com/?q=기장+대변항"
+  },
+  {
+    id: "asan_yisunsin_1213",
+    name: "2026 이순신 런 페스타",
+    date: "2026-12-13",
+    dateLabel: "12.13 (일)",
+    weekend: true,
+    areaGroup: "other",
+    watchKey: "other_all",
+    regionTag: "충남 아산",
+    level: "mid",
+    levelText: "호수로 혼잡",
+    venue: "신정호 국민관광지",
+    startHour: 7.5, endHour: 10.5,
+    congestionTime: "07:30 – 10:30",
+    roads: ["신정로", "신정호 순환도로"],
+    detour: "온양온천역 방면 외곽도로 우회",
+    lat: 36.7745, lng: 126.9885,
+    mapUrl: "https://map.kakao.com/?q=아산+신정호+국민관광지"
+  },
+  {
+    id: "osk_seoul_1225",
+    name: "OSK 서울 둘레길 100마일",
+    date: "2026-12-25",
+    dateLabel: "12.25 (금)~26 (토)",
+    weekend: false,
+    areaGroup: "seoul",
+    watchKey: "seoul_mapo",
+    regionTag: "서울 상암",
+    level: "low",
+    levelText: "출발지 혼잡",
+    venue: "상암 월드컵경기장 앞",
+    startHour: 7.0, endHour: 9.0,
+    congestionTime: "07:00 – 09:00",
+    roads: ["월드컵로 경기장 앞"],
+    detour: "산행 위주라 일반 도로 통제 없음",
+    lat: 37.5682, lng: 126.8972,
+    mapUrl: "http://place.map.kakao.com/17360653"
+  },
+  {
+    id: "kintex_beatempo_1225",
+    name: "BEATEMPO KOREA X F45",
+    date: "2026-12-25",
+    dateLabel: "12.25 (금)~27 (일)",
+    weekend: false,
+    areaGroup: "metro",
+    watchKey: "incheon_seo",
+    regionTag: "고양 킨텍스",
+    level: "low",
+    levelText: "실내 (무관)",
+    venue: "킨텍스 제2전시장",
+    startHour: 9.0, endHour: 12.0,
+    congestionTime: "주차장 입출차 시간대",
+    roads: ["킨텍스로 주차장 진입구"],
+    detour: "실내 트랙 이벤트로 외부 도로 통제 없음",
+    lat: 37.6645, lng: 126.7418,
+    mapUrl: "https://map.kakao.com/?q=킨텍스+제2전시장"
+  },
+  {
+    id: "geumsan_yearend_1219",
+    name: "금산 송년 무료 초청 마라톤",
+    date: "2026-12-19",
+    dateLabel: "12.19 (토)",
+    weekend: false,
+    areaGroup: "other",
+    watchKey: "other_all",
+    regionTag: "충남 금산",
+    level: "low",
+    levelText: "진입로 주의",
+    venue: "금산인삼엑스포 주차장",
+    startHour: 8.5, endHour: 12.0,
+    congestionTime: "08:30 – 12:00",
+    roads: ["인삼광장로", "금산천변"],
+    detour: "시내 외곽 국도 37호선 이용",
+    lat: 36.098595, lng: 127.504322,
+    mapUrl: "http://place.map.kakao.com/994245209"
+  },
+  {
+    id: "gyeongju_tongpo_1227",
+    name: "경주 남산 통포 트레일런",
+    date: "2026-12-27",
+    dateLabel: "12.27 (일)",
+    weekend: false,
+    areaGroup: "other",
+    watchKey: "other_all",
+    regionTag: "경북 경주",
+    level: "low",
+    levelText: "주차장 혼잡",
+    venue: "경주 남산 통일전 일대",
+    startHour: 8.0, endHour: 12.0,
+    congestionTime: "08:00 – 12:00",
+    roads: ["칠불암길", "통일전 앞"],
+    detour: "산악 트레일 위주, 일반 도로 통제 없음",
+    lat: 35.797971, lng: 129.240728,
+    mapUrl: "http://place.map.kakao.com/8107215"
+  },
+  {
+    id: "sunrise_run_0101",
+    name: "2027 새해일출런 (하프·10K)",
+    date: "2027-01-01",
+    dateLabel: "01.01 (금)",
+    weekend: false,
+    areaGroup: "seoul",
+    watchKey: "seoul_yangcheon",
+    regionTag: "서울 양천·신정",
+    level: "mid",
+    levelText: "교량 주의",
+    venue: "안양천 신정교 하부",
+    startHour: 8.5, endHour: 12.0,
+    congestionTime: "08:30 – 12:00",
+    roads: ["신정교 일대", "서부간선 진출입로"],
+    detour: "새해 첫날 오전 신정교 주변 서행 예상",
+    lat: 37.517433, lng: 126.878061,
+    mapUrl: "http://place.map.kakao.com/1739342931"
+  },
+  {
+    id: "daejeon_bare_0101",
+    name: "2027 선양 맨몸마라톤 (2,027명)",
+    date: "2027-01-01",
+    dateLabel: "01.01 (금)",
+    weekend: false,
+    areaGroup: "other",
+    watchKey: "other_all",
+    regionTag: "대전 유성",
+    level: "mid",
+    levelText: "공원 주변 혼잡",
+    venue: "대전 엑스포과학공원 물빛광장",
+    startHour: 10.5, endHour: 13.0,
+    congestionTime: "10:30 – 13:00",
+    roads: ["대덕대로", "엑스포로", "갑천변"],
+    detour: "유성IC·둔산 방면 우회 권장",
+    lat: 36.375314, lng: 127.388053,
+    mapUrl: "http://place.map.kakao.com/1977926085"
+  },
+  {
+    id: "daegu_bare_0103",
+    name: "제19회 전국새해알몸마라톤",
+    date: "2027-01-03",
+    dateLabel: "01.03 (일)",
+    weekend: false,
+    areaGroup: "other",
+    watchKey: "other_all",
+    regionTag: "대구 수성",
+    level: "mid",
+    levelText: "경기장 주변",
+    venue: "대구육상진흥센터 앞",
+    startHour: 9.0, endHour: 12.0,
+    congestionTime: "09:00 – 12:00",
+    roads: ["미술관로", "유니버시아드로"],
+    detour: "달구벌대로 이용 권장",
+    lat: 35.828264, lng: 128.678809,
+    mapUrl: "http://place.map.kakao.com/20085305"
+  },
+  {
+    id: "bulamsan_trail_0109",
+    name: "2027 서울 불암산트레일",
+    date: "2027-01-09",
+    dateLabel: "01.09 (토)",
+    weekend: false,
+    areaGroup: "seoul",
+    watchKey: "seoul_gangdong",
+    regionTag: "서울 노원",
+    level: "low",
+    levelText: "등산로 입구",
+    venue: "불암산자연공원관리사무소",
+    startHour: 8.5, endHour: 11.5,
+    congestionTime: "08:30 – 11:30",
+    roads: ["덕릉로94길", "주차장 진입부"],
+    detour: "산악 트레일 위주, 간선도로 무관",
+    lat: 37.661805, lng: 127.079886,
+    mapUrl: "https://map.kakao.com/?q=불암산자연공원관리사무소"
+  },
+  {
+    id: "geumsan_winter_0110",
+    name: "2027 전마협 새해 동계 마라톤",
+    date: "2027-01-10",
+    dateLabel: "01.10 (일)",
+    weekend: false,
+    areaGroup: "other",
+    watchKey: "other_all",
+    regionTag: "충남 금산",
+    level: "mid",
+    levelText: "진입로 주의",
+    venue: "금산인삼엑스포 주차장",
+    startHour: 9.0, endHour: 13.0,
+    congestionTime: "09:00 – 13:00",
+    roads: ["인삼광장로", "금산읍 외곽도로"],
+    detour: "국도 37호선 우회",
+    lat: 36.098595, lng: 127.504322,
+    mapUrl: "http://place.map.kakao.com/994245209"
+  },
+  {
+    id: "yeosu_ocean_0110",
+    name: "제21회 여수해양마라톤 (풀코스)",
+    date: "2027-01-10",
+    dateLabel: "01.10 (일)",
+    weekend: false,
+    areaGroup: "other",
+    watchKey: "other_all",
+    regionTag: "전남 여수",
+    level: "high",
+    levelText: "해안로 통제",
+    venue: "여수 진남경기장",
+    startHour: 9.0, endHour: 14.5,
+    congestionTime: "09:00 – 14:30",
+    roads: ["진남체육관길", "해안도로", "만성리 방면"],
+    detour: "오후까지 해안도로 통제, 시내 우회 권장",
+    lat: 34.761746, lng: 127.727501,
+    mapUrl: "https://map.kakao.com/?q=여수+진남종합운동장"
+  },
+  {
+    id: "polarbear_0123",
+    name: "2027 북극곰 마라톤 (하프·10K)",
+    date: "2027-01-23",
+    dateLabel: "01.23 (토)",
+    weekend: false,
+    areaGroup: "seoul",
+    watchKey: "seoul_yangcheon",
+    regionTag: "서울 양천·신정",
+    level: "mid",
+    levelText: "교량 주의",
+    venue: "신정교 하부 영롱이억새구장",
+    startHour: 8.5, endHour: 12.0,
+    congestionTime: "08:30 – 12:00",
+    roads: ["신정교 일대", "서부간선 진출입로"],
+    detour: "안양천변 위주이나 토요일 오전 서행",
+    lat: 37.517433, lng: 126.878061,
+    mapUrl: "http://place.map.kakao.com/1739342931"
+  },
+  {
+    id: "taebaek_snow_0124",
+    name: "스노우 트레일 런 태백 2027",
+    date: "2027-01-24",
+    dateLabel: "01.24 (일)",
+    weekend: false,
+    areaGroup: "other",
+    watchKey: "other_all",
+    regionTag: "강원 태백",
+    level: "low",
+    levelText: "체육관 주차",
+    venue: "태백 고원체육관",
+    startHour: 7.5, endHour: 13.0,
+    congestionTime: "07:30 – 13:00",
+    roads: ["태백로", "고원체육관 진입부"],
+    detour: "산악 운탄고도 코스, 시내 통제 없음",
+    lat: 37.134030, lng: 129.005943,
+    mapUrl: "http://place.map.kakao.com/17808618"
+  },
+  {
+    id: "hwaseong_gungpyeong_0130",
+    name: "2027 화성 궁평항 동계훈련 마라톤",
+    date: "2027-01-30",
+    dateLabel: "01.30 (토)",
+    weekend: false,
+    areaGroup: "metro",
+    watchKey: "incheon_seo",
+    regionTag: "경기 화성",
+    level: "mid",
+    levelText: "항구 진입 주의",
+    venue: "궁평항 에코팜 테마파크",
+    startHour: 9.0, endHour: 13.5,
+    congestionTime: "09:00 – 13:30",
+    roads: ["궁평항로", "해안도로 일대"],
+    detour: "서신면 방면 우회도로 이용",
+    lat: 37.115413, lng: 126.680723,
+    mapUrl: "http://place.map.kakao.com/14973250"
+  },
+  {
+    id: "daegwallyeong_bare_0131",
+    name: "2027 평창 대관령 알몸 마라톤",
+    date: "2027-01-31",
+    dateLabel: "01.31 (일)",
+    weekend: false,
+    areaGroup: "other",
+    watchKey: "other_all",
+    regionTag: "강원 평창",
+    level: "mid",
+    levelText: "축제장 주변",
+    venue: "대관령눈꽃축제장",
+    startHour: 10.0, endHour: 12.5,
+    congestionTime: "10:00 – 12:30",
+    roads: ["대관령로", "눈꽃축제장 일대"],
+    detour: "대관령IC 방면 시간대별 서행",
+    lat: 37.672548, lng: 128.711022,
+    mapUrl: "http://place.map.kakao.com/7815660"
+  }
+];
+
+function getDday(dateStr) {
+  const today = new Date("2026-12-10T00:00:00+09:00");
+  const target = new Date(dateStr + "T00:00:00+09:00");
+  const diff = Math.round((target - today) / 86400000);
+  if (diff === 0) return "D-DAY";
+  return diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
+}
+
+function isWatched(key) { return localStorage.getItem("watch_" + key) === "1"; }
+function toggleWatch(key) {
+  localStorage.setItem("watch_" + key, isWatched(key) ? "0" : "1");
+  renderWatchChips();
+  renderEvents();
+}
+function isAcked(id) { return localStorage.getItem("ack_" + id) === "1"; }
+function toggleAck(id) {
+  localStorage.setItem("ack_" + id, isAcked(id) ? "0" : "1");
+  renderEvents();
+}
+
+let activeFilter = sessionStorage.getItem("filter_area") || "all";
+let weekendOnly = sessionStorage.getItem("filter_weekend") === "1";
+let selectedSignalKey = sessionStorage.getItem("filter_signal") || "";
+
+function renderSignals() {
+  const board = document.getElementById("signal-board");
+  board.innerHTML = "";
+  SIGNALS.forEach(s => {
+    const btn = document.createElement("button");
+    btn.className = "sig-tile" + (selectedSignalKey === s.key ? " active" : "");
+    btn.innerHTML = `
+      <div class="sig-dot-row"><span class="dot ${s.level}"></span><span>${s.name}</span></div>
+      <div class="sig-time">${s.time}</div>
+    `;
+    btn.onclick = () => {
+      selectedSignalKey = selectedSignalKey === s.key ? "" : s.key;
+      sessionStorage.setItem("filter_signal", selectedSignalKey);
+      renderSignals();
+      renderEvents();
+    };
+    board.appendChild(btn);
+  });
+}
+
+function renderWatchChips() {
+  const box = document.getElementById("watch-chips");
+  box.innerHTML = "";
+  const selected = [];
+  WATCH_REGIONS.forEach(r => {
+    const active = isWatched(r.id);
+    if (active) selected.push(r.label);
+    const btn = document.createElement("button");
+    btn.className = "chip" + (active ? " active" : "");
+    btn.textContent = (active ? "🔔 " : "") + r.label;
+    btn.onclick = () => toggleWatch(r.id);
+    box.appendChild(btn);
+  });
+  document.getElementById("alert-summary").textContent =
+    selected.length ? selected.join(", ") : "아직 선택한 지역 없음";
+}
+
+document.getElementById("watch-toggle").onclick = () => {
+  document.getElementById("watch-drawer").classList.toggle("open");
+};
+
+function openMap(ev) {
+  const card = document.getElementById("map-card");
+  document.getElementById("map-title").textContent = `📍 ${ev.name}`;
+  document.getElementById("map-addr").textContent = `${ev.venue} · 정체 ${ev.congestionTime}`;
+  const frame = document.getElementById("map-frame");
+  const nextSrc = `embed/googlemap/${ev.lat.toFixed(6)},${ev.lng.toFixed(6)},14`;
+  if (frame.getAttribute("src") !== nextSrc) frame.setAttribute("src", nextSrc);
+  document.getElementById("map-ext").href = ev.mapUrl;
+  card.classList.add("open");
+  card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+document.getElementById("map-close").onclick = () => {
+  document.getElementById("map-card").classList.remove("open");
+};
+
+function renderEvents() {
+  const grid = document.getElementById("event-grid");
+  let list = EVENTS.filter(ev => {
+    if (selectedSignalKey && ev.watchKey !== selectedSignalKey) return false;
+    if (weekendOnly && !ev.weekend) return false;
+    if (activeFilter !== "all" && ev.areaGroup !== activeFilter) return false;
+    return true;
+  });
+
+  list.sort((a, b) => {
+    const wa = isWatched(a.watchKey) ? 0 : 1;
+    const wb = isWatched(b.watchKey) ? 0 : 1;
+    if (wa !== wb) return wa - wb;
+    return a.date.localeCompare(b.date);
+  });
+
+  grid.innerHTML = "";
+  if (!list.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--ink-3);background:var(--surface);border-radius:14px;border:1px dashed var(--border);">조건에 맞는 대회가 없어요. 상단 신호등이나 필터를 다시 눌러보세요.</div>`;
+    return;
+  }
+
+  list.forEach(ev => {
+    const watched = isWatched(ev.watchKey);
+    const acked = isAcked(ev.id);
+    // Timeline scale: 06:00 (6) to 16:00 (16) -> 10 hours
+    const leftPct = Math.max(0, ((ev.startHour - 6) / 10) * 100);
+    const widthPct = Math.min(100 - leftPct, ((ev.endHour - ev.startHour) / 10) * 100);
+
+    const el = document.createElement("article");
+    el.className = `card lvl-${ev.level}` + (acked ? " acked" : "");
+    el.innerHTML = `
+      <div class="c-head">
+        <div class="c-when">
+          <span class="dday">${getDday(ev.date)}</span>
+          <span>${ev.dateLabel}</span>
+          <span>· ${ev.venue}</span>
+        </div>
+        <span class="lvl-pill ${ev.level}">${ev.levelText}</span>
+      </div>
+      <div class="c-title-row">
+        <h2 class="c-title">${ev.name}</h2>
+        <span class="c-region">${watched ? "🔔 " : ""}${ev.regionTag}</span>
+      </div>
+      <div class="timeline-wrap">
+        <div class="tl-top">
+          <span class="tl-time">${ev.congestionTime}</span>
+          <span class="tl-label">예상 정체 시간대</span>
+        </div>
+        <div class="tl-track">
+          <div class="tl-fill ${ev.level}" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%"></div>
+        </div>
+        <div class="tl-ticks">
+          <span>06시</span><span>09시</span><span>12시</span><span>15시</span>
+        </div>
+      </div>
+      <div class="roads-row">
+        ${ev.roads.map(r => `<span class="road-pill">🚧 ${r}</span>`).join("")}
+      </div>
+      <p class="detour-line">↪️ ${ev.detour}</p>
+      <div class="c-foot">
+        <button class="btn-sm map-btn" data-map="${ev.id}">🗺️ 집결지 지도</button>
+        <button class="btn-sm ${acked ? "checked" : ""}" data-ack="${ev.id}">${acked ? "✓ 확인함" : "확인 체크"}</button>
+      </div>
+    `;
+    el.querySelector(`[data-map="${ev.id}"]`).onclick = () => openMap(ev);
+    el.querySelector(`[data-ack="${ev.id}"]`).onclick = () => toggleAck(ev.id);
+    grid.appendChild(el);
+  });
+}
+
+document.querySelectorAll(".ftab[data-filter]").forEach(btn => {
+  btn.classList.toggle("active", btn.dataset.filter === activeFilter);
+  btn.onclick = () => {
+    activeFilter = btn.dataset.filter;
+    sessionStorage.setItem("filter_area", activeFilter);
+    document.querySelectorAll(".ftab[data-filter]").forEach(b => b.classList.toggle("active", b === btn));
+    renderEvents();
+  };
+});
+
+const wkBtn = document.getElementById("weekend-only");
+wkBtn.classList.toggle("active", weekendOnly);
+wkBtn.onclick = () => {
+  weekendOnly = !weekendOnly;
+  sessionStorage.setItem("filter_weekend", weekendOnly ? "1" : "0");
+  wkBtn.classList.toggle("active", weekendOnly);
+  renderEvents();
+};
+
+renderSignals();
+renderWatchChips();
+renderEvents();
+
+const tgBackdrop = document.getElementById("tg-backdrop");
+const tgOpen = document.getElementById("tg-modal-open");
+const tgClose = document.getElementById("tg-modal-close");
+tgOpen.onclick = () => tgBackdrop.classList.add("open");
+tgClose.onclick = () => tgBackdrop.classList.remove("open");
+tgBackdrop.onclick = (e) => {
+  if (e.target === tgBackdrop) tgBackdrop.classList.remove("open");
+};
+</script>
+</body>
+</html>
