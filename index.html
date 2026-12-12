@@ -102,11 +102,11 @@
   /* Quick Traffic-Light Matrix */
   .signal-board {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(var(--sig-cols, 3), 1fr);
     gap: 7px;
   }
   @media (min-width: 640px) {
-    .signal-board { grid-template-columns: repeat(6, 1fr); }
+    .signal-board { grid-template-columns: repeat(var(--sig-cols-wide, 6), 1fr); }
   }
   .sig-tile {
     background: #ffffff;
@@ -1191,7 +1191,20 @@ let selectedSignalKey = sessionStorage.getItem("filter_signal") || "";
 function renderSignals() {
   const board = document.getElementById("signal-board");
   board.innerHTML = "";
-  SIGNALS.forEach(s => {
+  // 예정·오늘 대회가 있는 권역만 표시 (지난 대회만 남은 권역은 타일도 숨김)
+  const visible = SIGNALS.filter(s =>
+    EVENTS.some(ev => ev.watchKey === s.key && getDiffDays(ev.date) >= 0)
+  );
+  // 숨겨진 타일이 선택돼 있으면(어제 저장된 sessionStorage 등) 선택을 풀어 빈 목록에 걸리지 않게 함
+  if (selectedSignalKey && !visible.some(s => s.key === selectedSignalKey)) {
+    selectedSignalKey = "";
+    sessionStorage.setItem("filter_signal", "");
+  }
+  const n = visible.length;
+  const narrowCols = n <= 2 ? n : (n % 3 === 0 ? 3 : (n % 2 === 0 ? 2 : 3));
+  board.style.setProperty("--sig-cols", narrowCols || 1);
+  board.style.setProperty("--sig-cols-wide", Math.max(1, Math.min(n, 6)));
+  visible.forEach(s => {
     const btn = document.createElement("button");
     btn.className = "sig-tile" + (selectedSignalKey === s.key ? " active" : "");
     btn.innerHTML = `
