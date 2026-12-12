@@ -587,7 +587,7 @@
   <header class="hero">
     <div class="hero-top">
       <h1><img src="logo.png" alt="로고" style="width:36px;height:36px;border-radius:9px;object-fit:cover;box-shadow:0 2px 6px rgba(15,23,42,0.14);"> 마라톤 정체 알리미</h1>
-      <span class="hero-date">2026.12.11 기준</span>
+      <span class="hero-date" id="hero-date">2026.12.12 기준</span>
     </div>
     <p class="hero-purpose">주말마다 겪는 도로 통제 불편함, 우리가 함께 덜어 보자는 마음으로 만들었습니다.</p>
     <p class="hero-sub">이번 주말(12.12~13) 권역별 혼잡 신호등 · 아래에 1월 대회까지 모두 담았어요</p>
@@ -1157,6 +1157,17 @@ function getDday(dateStr) {
   if (diff === 0) return "D-DAY";
   return diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
 }
+(function updateHeroDate() {
+  const el = document.getElementById("hero-date");
+  if (!el) return;
+  const kstStr = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date());
+  el.textContent = kstStr.replace(/-/g, ".") + " 기준";
+})();
 
 function isWatched(key) { return localStorage.getItem("watch_" + key) === "1"; }
 function toggleWatch(key) {
