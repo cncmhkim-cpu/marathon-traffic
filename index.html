@@ -1145,7 +1145,13 @@ const EVENTS = [
 ];
 
 function getDday(dateStr) {
-  const today = new Date("2026-12-10T00:00:00+09:00");
+  const kstStr = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date());
+  const today = new Date(kstStr + "T00:00:00+09:00");
   const target = new Date(dateStr + "T00:00:00+09:00");
   const diff = Math.round((target - today) / 86400000);
   if (diff === 0) return "D-DAY";
