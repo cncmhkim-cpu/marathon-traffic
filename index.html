@@ -1144,7 +1144,7 @@ const EVENTS = [
   }
 ];
 
-function getDday(dateStr) {
+function getDiffDays(dateStr) {
   const kstStr = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Seoul",
     year: "numeric",
@@ -1153,7 +1153,10 @@ function getDday(dateStr) {
   }).format(new Date());
   const today = new Date(kstStr + "T00:00:00+09:00");
   const target = new Date(dateStr + "T00:00:00+09:00");
-  const diff = Math.round((target - today) / 86400000);
+  return Math.round((target - today) / 86400000);
+}
+function getDday(dateStr) {
+  const diff = getDiffDays(dateStr);
   if (diff === 0) return "D-DAY";
   return diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
 }
@@ -1244,6 +1247,7 @@ document.getElementById("map-close").onclick = () => {
 function renderEvents() {
   const grid = document.getElementById("event-grid");
   let list = EVENTS.filter(ev => {
+    if (getDiffDays(ev.date) < 0) return false; // 지난 대회는 자동 숨김
     if (selectedSignalKey && ev.watchKey !== selectedSignalKey) return false;
     if (weekendOnly && !ev.weekend) return false;
     if (activeFilter !== "all" && ev.areaGroup !== activeFilter) return false;
