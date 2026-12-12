@@ -590,7 +590,7 @@
       <span class="hero-date" id="hero-date">2026.12.12 기준</span>
     </div>
     <p class="hero-purpose">주말마다 겪는 도로 통제 불편함, 우리가 함께 덜어 보자는 마음으로 만들었습니다.</p>
-    <p class="hero-sub">이번 주말(12.12~13) 권역별 혼잡 신호등 · 아래에 1월 대회까지 모두 담았어요</p>
+    <p class="hero-sub">이번 주말(<span id="hero-weekend">12.12~13</span>) 권역별 혼잡 신호등 · 아래에 예정 대회까지 모두 담았어요</p>
     <div class="signal-board" id="signal-board"></div>
   </header>
 
@@ -1160,16 +1160,35 @@ function getDday(dateStr) {
   if (diff === 0) return "D-DAY";
   return diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
 }
-(function updateHeroDate() {
-  const el = document.getElementById("hero-date");
-  if (!el) return;
-  const kstStr = new Intl.DateTimeFormat("en-CA", {
+function getKoreaTodayStr() {
+  return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Seoul",
     year: "numeric",
     month: "2-digit",
     day: "2-digit"
   }).format(new Date());
-  el.textContent = kstStr.replace(/-/g, ".") + " 기준";
+}
+// 이번 주말(토~일) 라벨 — 한국 시각 오늘 기준.
+// 일요일이면 어제(토)~오늘, 토요일이면 오늘~내일, 월~금이면 다가오는 토~일.
+// 같은 달이면 MM.DD~DD, 달이 넘어가면 MM.DD~MM.DD
+function getWeekendLabel(todayStr) {
+  const [y, m, d] = (todayStr || getKoreaTodayStr()).split("-").map(Number);
+  const today = new Date(Date.UTC(y, m - 1, d));
+  const dow = today.getUTCDay(); // 0=일요일, 6=토요일
+  const toSat = dow === 0 ? -1 : 6 - dow;
+  const sat = new Date(today.getTime() + toSat * 86400000);
+  const sun = new Date(sat.getTime() + 86400000);
+  const mm = dt => String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = dt => String(dt.getUTCDate()).padStart(2, "0");
+  const end = mm(sat) === mm(sun) ? dd(sun) : `${mm(sun)}.${dd(sun)}`;
+  return `${mm(sat)}.${dd(sat)}~${end}`;
+}
+(function updateHeroDate() {
+  const el = document.getElementById("hero-date");
+  if (!el) return;
+  el.textContent = getKoreaTodayStr().replace(/-/g, ".") + " 기준";
+  const sub = document.getElementById("hero-weekend");
+  if (sub) sub.textContent = getWeekendLabel();
 })();
 
 function isWatched(key) { return localStorage.getItem("watch_" + key) === "1"; }
