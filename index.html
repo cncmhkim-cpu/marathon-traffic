@@ -293,15 +293,90 @@
   }
   .map-links a { color: var(--amber-ink); font-weight: 700; text-decoration: none; }
 
-  /* Visual Event Cards */
+  /* Section Split: This Week vs Upcoming */
+  .event-section { margin-top: 14px; }
+  .event-section + .event-section {
+    margin-top: 24px;
+    padding-top: 18px;
+    border-top: 2px dashed var(--border);
+  }
+  .sec-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .sec-head.this-week {
+    background: var(--red-bg);
+    border-color: var(--red);
+  }
+  .sec-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--ink);
+  }
+  .sec-head.this-week .sec-title { color: var(--red-ink); }
+  .sec-range {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-3);
+  }
+  .sec-head.this-week .sec-range { color: var(--red-ink); opacity: 0.85; }
+  .sec-count {
+    flex: 0 0 auto;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-2);
+  }
+  .sec-head.this-week .sec-count {
+    background: var(--red);
+    color: #fff;
+  }
+  .sec-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 20px 14px;
+    color: var(--ink-3);
+    background: var(--surface);
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+    font-size: 13px;
+  }
   .grid {
     display: grid;
     grid-template-columns: 1fr;
     gap: 10px;
-    margin-top: 10px;
   }
   @media (min-width: 700px) {
     .grid { grid-template-columns: 1fr 1fr; }
+  }
+  .event-section.later .card {
+    background: var(--surface-2);
+    box-shadow: none;
+  }
+  .card.is-this-week {
+    border-color: var(--red);
+    box-shadow: 0 4px 14px rgba(220, 38, 38, 0.08);
+  }
+  .this-week-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--red);
+    color: #fff;
   }
 
   .card {
@@ -610,7 +685,7 @@
     <button class="ftab" data-filter="seoul">서울</button>
     <button class="ftab" data-filter="metro">경기·인천</button>
     <button class="ftab" data-filter="other">지방</button>
-    <button class="ftab ftab-weekend" id="weekend-only">이번 주말만</button>
+    <button class="ftab ftab-weekend" id="weekend-only">이번 주만</button>
   </nav>
 
   <section class="map-card" id="map-card" aria-live="polite">
@@ -628,7 +703,7 @@
     </div>
   </section>
 
-  <main class="grid" id="event-grid"></main>
+  <div id="event-sections"></div>
 
   <details class="cancelled">
     <summary>✅ 취소돼서 안 막히는 12·1월 대회 (8건)</summary>
@@ -1210,6 +1285,27 @@ function getKoreaTodayStr() {
 // 이번 주말(토~일) 라벨 — 한국 시각 오늘 기준.
 // 일요일이면 어제(토)~오늘, 토요일이면 오늘~내일, 월~금이면 다가오는 토~일.
 // 같은 달이면 MM.DD~DD, 달이 넘어가면 MM.DD~MM.DD
+function getThisWeekEndDiff(todayStr) {
+  const [y, m, d] = (todayStr || getKoreaTodayStr()).split("-").map(Number);
+  const today = new Date(Date.UTC(y, m - 1, d));
+  const dow = today.getUTCDay(); // 0=일요일, 1=월요일, ..., 6=토요일
+  return dow === 0 ? 0 : 7 - dow;
+}
+function isThisWeek(dateStr) {
+  const diff = getDiffDays(dateStr);
+  return diff >= 0 && diff <= getThisWeekEndDiff();
+}
+function getThisWeekRangeLabel(todayStr) {
+  const base = todayStr || getKoreaTodayStr();
+  const [y, m, d] = base.split("-").map(Number);
+  const today = new Date(Date.UTC(y, m - 1, d));
+  const endDt = new Date(today.getTime() + getThisWeekEndDiff(base) * 86400000);
+  const mm = dt => String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = dt => String(dt.getUTCDate()).padStart(2, "0");
+  if (today.getTime() === endDt.getTime()) return `${mm(today)}.${dd(today)}(일)`;
+  const endStr = mm(today) === mm(endDt) ? dd(endDt) : `${mm(endDt)}.${dd(endDt)}`;
+  return `${mm(today)}.${dd(today)}~${endStr}`;
+}
 function getWeekendLabel(todayStr) {
   const [y, m, d] = (todayStr || getKoreaTodayStr()).split("-").map(Number);
   const today = new Date(Date.UTC(y, m - 1, d));
@@ -1315,12 +1411,61 @@ document.getElementById("map-close").onclick = () => {
   document.getElementById("map-card").classList.remove("open");
 };
 
+function createEventCard(ev, thisWeekFlag) {
+  const watched = isWatched(ev.watchKey);
+  const acked = isAcked(ev.id);
+  // Timeline scale: 06:00 (6) to 16:00 (16) -> 10 hours
+  const leftPct = Math.max(0, ((ev.startHour - 6) / 10) * 100);
+  const widthPct = Math.min(100 - leftPct, ((ev.endHour - ev.startHour) / 10) * 100);
+
+  const el = document.createElement("article");
+  el.className = `card lvl-${ev.level}` + (thisWeekFlag ? " is-this-week" : "") + (acked ? " acked" : "");
+  el.innerHTML = `
+    <div class="c-head">
+      <div class="c-when">
+        ${thisWeekFlag ? `<span class="this-week-badge">이번 주</span>` : ""}
+        <span class="dday">${getDday(ev.date)}</span>
+        <span>${ev.dateLabel}</span>
+        <span>· ${ev.venue}</span>
+      </div>
+      <span class="lvl-pill ${ev.level}">${ev.levelText}</span>
+    </div>
+    <div class="c-title-row">
+      <h2 class="c-title">${ev.name}</h2>
+      <span class="c-region">${watched ? "🔔 " : ""}${ev.regionTag}</span>
+    </div>
+    <div class="timeline-wrap">
+      <div class="tl-top">
+        <span class="tl-time">${ev.congestionTime}</span>
+        <span class="tl-label">예상 정체 시간대</span>
+      </div>
+      <div class="tl-track">
+        <div class="tl-fill ${ev.level}" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%"></div>
+      </div>
+      <div class="tl-ticks">
+        <span>06시</span><span>09시</span><span>12시</span><span>15시</span>
+      </div>
+    </div>
+    <div class="roads-row">
+      ${ev.roads.map(r => `<span class="road-pill">🚧 ${r}</span>`).join("")}
+    </div>
+    <p class="detour-line">↪️ ${ev.detour}</p>
+    <div class="c-foot">
+      <button class="btn-sm map-btn" data-map="${ev.id}">🗺️ 집결지 지도</button>
+      <button class="btn-sm ${acked ? "checked" : ""}" data-ack="${ev.id}">${acked ? "✓ 확인함" : "확인 체크"}</button>
+    </div>
+  `;
+  el.querySelector(`[data-map="${ev.id}"]`).onclick = () => openMap(ev);
+  el.querySelector(`[data-ack="${ev.id}"]`).onclick = () => toggleAck(ev.id);
+  return el;
+}
+
 function renderEvents() {
-  const grid = document.getElementById("event-grid");
+  const container = document.getElementById("event-sections");
   let list = EVENTS.filter(ev => {
     if (getDiffDays(ev.date) < 0) return false; // 지난 대회는 자동 숨김
     if (selectedSignalKey && ev.watchKey !== selectedSignalKey) return false;
-    if (weekendOnly && !ev.weekend) return false;
+    if (weekendOnly && !isThisWeek(ev.date)) return false;
     if (activeFilter !== "all" && ev.areaGroup !== activeFilter) return false;
     return true;
   });
@@ -1332,59 +1477,48 @@ function renderEvents() {
     return a.date.localeCompare(b.date);
   });
 
-  grid.innerHTML = "";
-  if (!list.length) {
-    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:30px;color:var(--ink-3);background:var(--surface);border-radius:14px;border:1px dashed var(--border);">조건에 맞는 대회가 없어요. 상단 신호등이나 필터를 다시 눌러보세요.</div>`;
-    return;
+  const thisWeekList = list.filter(ev => isThisWeek(ev.date));
+  const laterList = list.filter(ev => !isThisWeek(ev.date));
+
+  container.innerHTML = "";
+
+  // 1) 이번 주 경기 섹션
+  const wkSec = document.createElement("section");
+  wkSec.className = "event-section";
+  wkSec.innerHTML = `
+    <div class="sec-head this-week">
+      <h2 class="sec-title">🔥 이번 주 경기 <span class="sec-range">${getThisWeekRangeLabel()}</span></h2>
+      <span class="sec-count">${thisWeekList.length}건</span>
+    </div>
+    <div class="grid"></div>
+  `;
+  const wkGrid = wkSec.querySelector(".grid");
+  if (!thisWeekList.length) {
+    wkGrid.innerHTML = `<div class="sec-empty">이번 주(${getThisWeekRangeLabel()}) 해당 조건의 대회가 없어요.</div>`;
+  } else {
+    thisWeekList.forEach(ev => wkGrid.appendChild(createEventCard(ev, true)));
   }
+  container.appendChild(wkSec);
 
-  list.forEach(ev => {
-    const watched = isWatched(ev.watchKey);
-    const acked = isAcked(ev.id);
-    // Timeline scale: 06:00 (6) to 16:00 (16) -> 10 hours
-    const leftPct = Math.max(0, ((ev.startHour - 6) / 10) * 100);
-    const widthPct = Math.min(100 - leftPct, ((ev.endHour - ev.startHour) / 10) * 100);
-
-    const el = document.createElement("article");
-    el.className = `card lvl-${ev.level}` + (acked ? " acked" : "");
-    el.innerHTML = `
-      <div class="c-head">
-        <div class="c-when">
-          <span class="dday">${getDday(ev.date)}</span>
-          <span>${ev.dateLabel}</span>
-          <span>· ${ev.venue}</span>
-        </div>
-        <span class="lvl-pill ${ev.level}">${ev.levelText}</span>
+  // 2) 이후 예정 일정 섹션 ('이번 주만' 켜져 있으면 숨김)
+  if (!weekendOnly) {
+    const laterSec = document.createElement("section");
+    laterSec.className = "event-section later";
+    laterSec.innerHTML = `
+      <div class="sec-head">
+        <h2 class="sec-title">📅 이후 예정 일정 <span class="sec-range">다음 주부터</span></h2>
+        <span class="sec-count">${laterList.length}건</span>
       </div>
-      <div class="c-title-row">
-        <h2 class="c-title">${ev.name}</h2>
-        <span class="c-region">${watched ? "🔔 " : ""}${ev.regionTag}</span>
-      </div>
-      <div class="timeline-wrap">
-        <div class="tl-top">
-          <span class="tl-time">${ev.congestionTime}</span>
-          <span class="tl-label">예상 정체 시간대</span>
-        </div>
-        <div class="tl-track">
-          <div class="tl-fill ${ev.level}" style="left:${leftPct.toFixed(1)}%;width:${widthPct.toFixed(1)}%"></div>
-        </div>
-        <div class="tl-ticks">
-          <span>06시</span><span>09시</span><span>12시</span><span>15시</span>
-        </div>
-      </div>
-      <div class="roads-row">
-        ${ev.roads.map(r => `<span class="road-pill">🚧 ${r}</span>`).join("")}
-      </div>
-      <p class="detour-line">↪️ ${ev.detour}</p>
-      <div class="c-foot">
-        <button class="btn-sm map-btn" data-map="${ev.id}">🗺️ 집결지 지도</button>
-        <button class="btn-sm ${acked ? "checked" : ""}" data-ack="${ev.id}">${acked ? "✓ 확인함" : "확인 체크"}</button>
-      </div>
+      <div class="grid"></div>
     `;
-    el.querySelector(`[data-map="${ev.id}"]`).onclick = () => openMap(ev);
-    el.querySelector(`[data-ack="${ev.id}"]`).onclick = () => toggleAck(ev.id);
-    grid.appendChild(el);
-  });
+    const laterGrid = laterSec.querySelector(".grid");
+    if (!laterList.length) {
+      laterGrid.innerHTML = `<div class="sec-empty">이후 예정된 해당 조건의 대회가 없어요.</div>`;
+    } else {
+      laterList.forEach(ev => laterGrid.appendChild(createEventCard(ev, false)));
+    }
+    container.appendChild(laterSec);
+  }
 }
 
 document.querySelectorAll(".ftab[data-filter]").forEach(btn => {
